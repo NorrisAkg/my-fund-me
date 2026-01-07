@@ -51,6 +51,27 @@ contract FundMe {
         emit NewDonation(funder, msg.value);
     }
 
+    /**
+     * @notice Gas optimisation withdraw
+     */
+    function cheaperWithdraw() public onlyOwner {
+        uint256 balance = address(this).balance;
+        uint256 fundersCount = getFundersCount();
+
+        // Réinitialiser l'état du contrat
+        for (uint256 i; i < fundersCount; i++) {
+            address funder = funders[i];
+
+            funderToAmountFunded[funder] = 0;
+            existingFunders[funder] = false;
+        }
+
+        funders = new address[](0);
+
+        (bool success, ) = msg.sender.call{value: balance}("");
+        require(success, "Withdraw failed");
+    }
+
     function withdraw() public onlyOwner {
         uint256 balance = address(this).balance;
 
@@ -61,6 +82,8 @@ contract FundMe {
             funderToAmountFunded[funder] = 0;
             existingFunders[funder] = false;
         }
+
+        funders = new address[](0);
 
         (bool success, ) = msg.sender.call{value: balance}("");
         require(success, "Withdraw failed");
@@ -97,5 +120,9 @@ contract FundMe {
         address funder
     ) public view returns (uint256) {
         return funderToAmountFunded[funder];
+    }
+
+    function getFundersCount() public view returns (uint256) {
+        return funders.length;
     }
 }

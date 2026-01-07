@@ -122,6 +122,29 @@ contract FundMeTest is Test {
         fundMeContract.withdraw();
 
         // Assert
+        vm.assertEq(fundMeContract.getFundersCount(), 0);
+        vm.assertEq(
+            fundMeContract.getOwner().balance,
+            startingOwnerBalance + startingFundMeBalance
+        );
+        vm.assertEq(address(fundMeContract).balance, 0);
+    }
+
+    function testCheaperWithDrawWithMultipleFunders() external {
+        for (uint160 i = 1; i < 10; i++) {
+            hoax(address(i), INITIAL_BALANCE);
+            fundMeContract.fund{value: 0.1 ether}();
+        }
+
+        uint256 startingOwnerBalance = fundMeContract.getOwner().balance;
+        uint256 startingFundMeBalance = address(fundMeContract).balance;
+
+        // Act
+        vm.prank(fundMeContract.getOwner());
+        fundMeContract.cheaperWithdraw();
+
+        // Assert
+        vm.assertEq(fundMeContract.getFundersCount(), 0);
         vm.assertEq(
             fundMeContract.getOwner().balance,
             startingOwnerBalance + startingFundMeBalance
